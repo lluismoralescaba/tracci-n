@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>Tracción · dinamómetro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Tracción</div>
+  <button id="btnConnect" class="pill">Conectar báscula</button>
+</header>
+<div id="statusBar" class="status off">Sin conectar</div>
+
+<nav class="tabs">
+  <button data-tab="live" class="active">Directo</button>
+  <button data-tab="test">Test Fmax</button>
+  <button data-tab="session">Sesión</button>
+  <button data-tab="history">Historial</button>
+  <button data-tab="settings">Ajustes</button>
+</nav>
+
+<main>
+  <!-- DIRECTO -->
+  <section id="tab-live" class="tab active">
+    <div class="bignum"><span id="liveKg">0.0</span><small>kg</small></div>
+    <div class="row center small muted">Pico: <b id="livePeak">0.0</b> kg · <span id="liveRate">0</span> muestras/s</div>
+    <canvas id="liveChart" class="chart" height="220"></canvas>
+    <div class="row gap">
+      <button id="btnTare" class="btn">Tara</button>
+      <button id="btnResetPeak" class="btn">Reiniciar pico</button>
+    </div>
+    <p class="hint">Enciende la báscula y pulsa <b>Conectar báscula</b>. No hay que emparejarla en los ajustes de Android.</p>
+  </section>
+
+  <!-- TEST FMAX -->
+  <section id="tab-test" class="tab">
+    <div id="testSetup">
+      <h2>Test de fuerza máxima</h2>
+      <label>Manos
+        <select id="testHands">
+          <option value="ID">Izquierda y derecha (alternando)</option>
+          <option value="I">Solo izquierda</option>
+          <option value="D">Solo derecha</option>
+        </select>
+      </label>
+      <div class="grid3">
+        <label>Intentos/mano<input id="testAttempts" type="number" min="1" max="6" value="3"></label>
+        <label>Tirón (s)<input id="testPull" type="number" min="3" max="10" value="5"></label>
+        <label>Descanso (s)<input id="testRest" type="number" min="10" max="300" value="60"></label>
+      </div>
+      <label>Presa / canto<input id="testGrip" type="text" placeholder="p. ej. Hexágono regleta 23 mm, semiarqueo"></label>
+      <button id="btnTestStart" class="btn primary wide">Empezar test</button>
+      <div id="fmaxCurrent" class="card small"></div>
+    </div>
+    <div id="testRun" class="runner hidden">
+      <div id="testHand" class="hand">—</div>
+      <div id="testPhase" class="phase">—</div>
+      <div id="testCount" class="count">0</div>
+      <div class="bignum mid"><span id="testKg">0.0</span><small>kg</small></div>
+      <div class="row center small">Pico de este intento: <b id="testAttemptPeak">0.0</b> kg</div>
+      <canvas id="testChart" class="chart" height="160"></canvas>
+      <div class="row gap">
+        <button id="btnTestSkip" class="btn">Saltar descanso</button>
+        <button id="btnTestStop" class="btn danger">Terminar</button>
+      </div>
+    </div>
+    <div id="testResult" class="hidden">
+      <h2>Resultado</h2>
+      <div id="testResultBody" class="card"></div>
+      <div class="row gap">
+        <button id="btnTestSave" class="btn primary">Guardar como Fmax actual</button>
+        <button id="btnTestCopy" class="btn">Copiar resumen</button>
+      </div>
+      <button id="btnTestAgain" class="btn wide">Volver</button>
+    </div>
+  </section>
+
+  <!-- SESION -->
+  <section id="tab-session" class="tab">
+    <div id="sessSetup">
+      <h2>Sesión con temporizador</h2>
+      <label>Plantilla
+        <select id="sessPreset"></select>
+      </label>
+      <div class="grid3">
+        <label>Trabajo (s)<input id="sWork" type="number" min="1" value="7"></label>
+        <label>Descanso (s)<input id="sRest" type="number" min="0" value="3"></label>
+        <label>Reps/serie<input id="sReps" type="number" min="1" value="24"></label>
+        <label>Series<input id="sSets" type="number" min="1" value="4"></label>
+        <label>Pausa series (s)<input id="sSetRest" type="number" min="0" value="20"></label>
+        <label>Objetivo % Fmax<input id="sPct" type="number" min="0" max="100" value="35"></label>
+      </div>
+      <label>Manos
+        <select id="sHands">
+          <option value="ALT_I">Alternar por series (empieza izquierda)</option>
+          <option value="ALT_D">Alternar por series (empieza derecha)</option>
+          <option value="I">Solo izquierda</option>
+          <option value="D">Solo derecha</option>
+          <option value="B">Dos manos</option>
+        </select>
+      </label>
+      <div class="grid3">
+        <label>Franja ± %<input id="sBand" type="number" min="2" max="50" value="10"></label>
+        <label>Preparación (s)<input id="sPrep" type="number" min="3" value="10"></label>
+        <label>Fmax 2 manos (kg)<input id="sBothFmax" type="number" min="0" step="0.1" placeholder="opcional"></label>
+      </div>
+      <label>Presa / canto<input id="sGrip" type="text" placeholder="p. ej. Hexágono regleta 23 mm, semiarqueo"></label>
+      <div id="sessTargets" class="card small"></div>
+      <div class="row gap">
+        <button id="btnSaveTpl" class="btn">Guardar plantilla</button>
+        <button id="btnSessStart" class="btn primary">Empezar sesión</button>
+      </div>
+    </div>
+    <div id="sessRun" class="runner hidden">
+      <div class="row between small muted"><span id="sessSetInfo">Serie 1/4</span><span id="sessRepInfo">Rep 1/24</span><span id="sessTotal">00:00</span></div>
+      <div id="sessHand" class="hand">—</div>
+      <div id="sessPhase" class="phase">—</div>
+      <div id="sessCount" class="count">0</div>
+      <div class="bignum mid"><span id="sessKg">0.0</span><small>kg</small></div>
+      <div class="row center small">Objetivo: <b id="sessTarget">—</b></div>
+      <canvas id="sessChart" class="chart" height="180"></canvas>
+      <div class="row gap">
+        <button id="btnSessPause" class="btn">Pausa</button>
+        <button id="btnSessStop" class="btn danger">Terminar</button>
+      </div>
+    </div>
+    <div id="sessResult" class="hidden">
+      <h2>Resumen de la sesión</h2>
+      <div id="sessResultBody" class="card"></div>
+      <div class="row gap">
+        <button id="btnSessCopy" class="btn primary">Copiar resumen</button>
+        <button id="btnSessCsv" class="btn">Exportar CSV</button>
+      </div>
+      <button id="btnSessBack" class="btn wide">Volver</button>
+    </div>
+  </section>
+
+  <!-- HISTORIAL -->
+  <section id="tab-history" class="tab">
+    <h2>Historial</h2>
+    <div id="histList"></div>
+    <div id="histDetail" class="hidden">
+      <div id="histDetailBody" class="card"></div>
+      <canvas id="histChart" class="chart" height="200"></canvas>
+      <div class="row gap">
+        <button id="btnHistCopy" class="btn primary">Copiar resumen</button>
+        <button id="btnHistCsv" class="btn">Exportar CSV</button>
+      </div>
+      <div class="row gap">
+        <button id="btnHistBack" class="btn">Volver</button>
+        <button id="btnHistDelete" class="btn danger">Borrar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section id="tab-settings" class="tab">
+    <h2>Ajustes</h2>
+    <label>Peso corporal (kg)<input id="setBodyWeight" type="number" min="0" step="0.1" placeholder="para calcular % del peso"></label>
+    <div class="grid2">
+      <label>Fmax izquierda (kg)<input id="setFmaxI" type="number" min="0" step="0.1"></label>
+      <label>Fmax derecha (kg)<input id="setFmaxD" type="number" min="0" step="0.1"></label>
+    </div>
+    <label class="check"><input id="setSound" type="checkbox" checked> Pitidos</label>
+    <label class="check"><input id="setVibrate" type="checkbox" checked> Vibración</label>
+    <label class="check"><input id="setSim" type="checkbox"> Modo simulador (sin báscula)</label>
+    <div id="simBox" class="card small hidden">
+      <label>Fuerza simulada: <b id="simVal">0</b> kg<input id="simSlider" type="range" min="0" max="80" step="0.5" value="0"></label>
+      <label class="check"><input id="simAuto" type="checkbox" checked> Seguir automáticamente las fases (tirar/descansar)</label>
+    </div>
+    <button id="btnSaveSettings" class="btn primary wide">Guardar ajustes</button>
+    <div class="card small">
+      <b>Requisito en Android:</b> abre <code>chrome://flags/#enable-experimental-web-platform-features</code>, ponlo en <i>Enabled</i> y reinicia Chrome. La báscula emite el peso en anuncios Bluetooth y Chrome solo los lee con esa opción activada.
+    </div>
+    <p class="hint">Lectura de la báscula WH-C06 basada en el protocolo documentado por Grip Connect (BSD-2-Clause, © Stevie-Ray Hartog). Los datos se guardan solo en este teléfono.</p>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
